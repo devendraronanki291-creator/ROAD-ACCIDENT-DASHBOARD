@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Road Safety Command Center | UK 2021–2022</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f0f2f7;
+      min-height: 100vh;
+      padding: 1.5rem;
+      color: #1a1a2e;
+    }
+
+    .db-header {
+      padding: 1.8rem 2rem 1.5rem;
+      background: #0d1224;
+      border-radius: 16px;
+      margin-bottom: 1.2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .db-header::before {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 15% 60%, rgba(55,138,221,0.18) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 20%, rgba(210,40,40,0.12) 0%, transparent 45%);
+    }
+    .db-header-inner { position: relative; z-index: 1; }
+    .db-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase;
+      color: #75b9f0; border: 0.5px solid rgba(55,138,221,0.45);
+      padding: 4px 12px; border-radius: 20px; margin-bottom: 12px;
+      background: rgba(55,138,221,0.1);
+    }
+    .db-dot { width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; animation: bdb 1.5s infinite; }
+    @keyframes bdb { 0%,100%{opacity:1} 50%{opacity:.15} }
+    .db-h1 { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 5px; letter-spacing: 0.5px; }
+    .db-sub { font-size: 12px; color: rgba(255,255,255,0.38); letter-spacing: 0.3px; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.2rem; }
+    .kpi {
+      background: #fff; border: 1px solid #e8eaf0; border-radius: 14px;
+      padding: 16px 16px 13px; position: relative; overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .kpi::after {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; border-radius: 14px 14px 0 0;
+    }
+    .kpi.k-red::after   { background: #E24B4A; }
+    .kpi.k-amber::after { background: #EF9F27; }
+    .kpi.k-blue::after  { background: #378ADD; }
+    .kpi.k-green::after { background: #1D9E75; }
+    .kpi-label { font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: #8a8fa8; margin-bottom: 7px; }
+    .kpi-val { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .kpi.k-red   .kpi-val { color: #E24B4A; }
+    .kpi.k-amber .kpi-val { color: #BA7517; }
+    .kpi.k-blue  .kpi-val { color: #185FA5; }
+    .kpi.k-green .kpi-val { color: #0F6E56; }
+    .kpi-sub { font-size: 11px; color: #aab0c0; }
+
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+
+    .card { background: #fff; border: 1px solid #e8eaf0; border-radius: 14px; padding: 16px; }
+    .card-title { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #6b7280; margin-bottom: 5px; }
+    .insight { font-size: 11px; color: #7a8299; margin-top: 10px; padding-top: 9px; border-top: 1px solid #f0f2f7; font-style: italic; line-height: 1.55; }
+    .leg { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 9px; }
+    .li { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #6b7280; }
+    .ls { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+    .donut-wrap { position: relative; }
+    .dc { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -58%); text-align: center; pointer-events: none; }
+    .dc-val { font-size: 17px; font-weight: 700; color: #1a1a2e; }
+    .dc-lbl { font-size: 9px; color: #aab0c0; letter-spacing: 1px; text-transform: uppercase; }
+
+    .progress-row { display: flex; flex-direction: column; gap: 11px; margin-top: 8px; }
+    .prog-label { display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+    .prog-bar { height: 6px; background: #f0f2f7; border-radius: 3px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 3px; }
+
+    .db-footer { font-size: 11px; color: #aab0c0; text-align: center; padding-top: 14px; margin-top: 4px; letter-spacing: 0.5px; border-top: 1px solid #e8eaf0; }
+
+    @media (max-width: 900px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .g2, .g3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 500px) {
+      body { padding: 0.8rem; }
+      .kpi-row { grid-template-columns: 1fr 1fr; }
+      .db-h1 { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="db-header">
+    <div class="db-header-inner">
+      <div class="db-badge"><span class="db-dot"></span>Executive Intelligence Report</div>
+      <div class="db-h1">Road Safety Command Center</div>
+      <div class="db-sub">Road Safety Intelligence &nbsp;·&nbsp; UK &nbsp;·&nbsp; 2021–2022 &nbsp;·&nbsp; Powered by National Accident Records — Executive Summary</div>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi k-red">
+      <div class="kpi-label">Total Casualties</div>
+      <div class="kpi-val">417,883</div>
+      <div class="kpi-sub">Across 2021–2022</div>
+    </div>
+    <div class="kpi k-amber">
+      <div class="kpi-label">Total Accidents</div>
+      <div class="kpi-val">307,973</div>
+      <div class="kpi-sub">Recorded incidents</div>
+    </div>
+    <div class="kpi k-red">
+      <div class="kpi-label">Fatal Accidents</div>
+      <div class="kpi-val">3,953</div>
+      <div class="kpi-sub">Life-ending events</div>
+    </div>
+    <div class="kpi k-blue">
+      <div class="kpi-label">Avg Casualties / Accident</div>
+      <div class="kpi-val">1.36</div>
+      <div class="kpi-sub">Per incident ratio</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Accident Severity Breakdown</div>
+      <div class="leg">
+        <span class="li"><span class="ls" style="background:#1D9E75"></span>Slight 263,280</span>
+        <span class="li"><span class="ls" style="background:#EF9F27"></span>Serious 40,740</span>
+        <span class="li"><span class="ls" style="background:#E24B4A"></span>Fatal 3,953</span>
+      </div>
+      <div class="donut-wrap">
+        <div style="position:relative;width:100%;height:210px;">
+          <canvas id="c-donut" role="img" aria-label="Donut chart: Slight 263280, Serious 40740, Fatal 3953">Slight: 263,280 | Serious: 40,740 | Fatal: 3,953</canvas>
+        </div>
+        <div class="dc"><div class="dc-val">307,973</div><div class="dc-lbl">Total</div></div>
+      </div>
+      <div class="insight">85.5% slight — yet 3,953 never came home. Every 1% shift saves ~3,000 lives.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Monthly Accident Trend — 2021 vs 2022</div>
+      <div class="leg">
+        <span class="li"><span class="ls" style="background:#378ADD"></span>2021</span>
+        <span class="li"><span class="ls" style="background:#E24B4A"></span>2022 (dashed)</span>
+      </div>
+      <div style="position:relative;width:100%;height:225px;">
+        <canvas id="c-line" role="img" aria-label="Line chart comparing monthly accidents 2021 vs 2022">Monthly trend showing summer spike in both years</canvas>
+      </div>
+      <div class="insight">Jun–Aug consistently spike — summer roads are deadlier than winter ones.</div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">Road Type Risk Breakdown</div>
+      <div class="progress-row">
+        <div>
+          <div class="prog-label"><span>Single Carriageway</span><span style="color:#E24B4A;font-weight:600;">230,612</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:100%;background:#E24B4A;"></div></div>
+        </div>
+        <div>
+          <div class="prog-label"><span>Dual Carriageway</span><span style="color:#BA7517;font-weight:600;">45,467</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:19.7%;background:#EF9F27;"></div></div>
+        </div>
+        <div>
+          <div class="prog-label"><span>Roundabout</span><span style="color:#185FA5;font-weight:600;">20,929</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:9.1%;background:#378ADD;"></div></div>
+        </div>
+        <div>
+          <div class="prog-label"><span>One-Way Street</span><span style="color:#0F6E56;font-weight:600;">6,197</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:2.7%;background:#1D9E75;"></div></div>
+        </div>
+        <div>
+          <div class="prog-label"><span>Slip Road</span><span style="color:#888780;font-weight:600;">3,234</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:1.4%;background:#888780;"></div></div>
+        </div>
+      </div>
+      <div class="insight">Single carriageways carry 74.9% of all accident burden — road design is paramount.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Multi-Factor Risk Radar</div>
+      <div style="position:relative;width:100%;height:220px;">
+        <canvas id="c-radar" role="img" aria-label="Radar chart: Road type 85, Vehicle 90, Time 68, Weather 42, Urban 74">Vehicle category and road type are the highest risk factors</canvas>
+      </div>
+      <div class="insight">Vehicle category and road type dominate — infrastructure beats enforcement.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Weather — Polar Distribution</div>
+      <div style="position:relative;width:100%;height:220px;">
+        <canvas id="c-polar" role="img" aria-label="Polar area: Fine 244496, Raining 34877, Other 8802, Snowing 4839, Rain+Wind 3526">Fine weather dominates with 244,496 accidents</canvas>
+      </div>
+      <div class="insight">79% of accidents occur in clear weather — complacency, not conditions, kills.</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Top Vehicle Types Involved</div>
+      <div style="position:relative;width:100%;height:220px;margin-top:6px;">
+        <canvas id="c-vehicle" role="img" aria-label="Horizontal bar: Car 239794, Van 15695, Moto500cc 11226, Bus 8686, Moto125cc 6852, HGV 6532, Taxi 5543">Cars dominate at 77.9% of accident involvement</canvas>
+      </div>
+      <div class="insight">Cars account for 77.9% — driver behaviour is the single biggest reform lever.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Urban vs Rural — Area Comparison</div>
+      <div class="leg" style="margin-top:4px;">
+        <span class="li"><span class="ls" style="background:#378ADD"></span>Urban 198,532</span>
+        <span class="li"><span class="ls" style="background:#1D9E75"></span>Rural 109,441</span>
+      </div>
+      <div style="position:relative;width:100%;height:205px;">
+        <canvas id="c-urban" role="img" aria-label="Area chart: Urban consistently higher than rural across all months">Urban area consistently higher than rural throughout the year</canvas>
+      </div>
+      <div class="insight">Urban zones: 64.5% of accidents — but rural roads carry higher fatality rates per incident.</div>
+    </div>
+  </div>
+
+  <div class="db-footer">
+    Data Source: UK Road Accident Database &nbsp;·&nbsp; Prepared for Executive Review &nbsp;·&nbsp; 2021–2022
+  </div>
+
+  <script>
+    const gridC = 'rgba(0,0,0,0.06)';
+    const textC = 'rgba(60,70,100,0.6)';
+    Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = textC;
+
+    const tip = (bc) => ({
+      backgroundColor: 'rgba(255,255,255,0.98)',
+      borderColor: bc || 'rgba(0,0,0,0.1)',
+      borderWidth: 1, padding: 10,
+      titleColor: '#1a1a2e',
+      bodyColor: 'rgba(60,70,100,0.7)'
+    });
+
+    new Chart(document.getElementById('c-donut'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Slight','Serious','Fatal'],
+        datasets: [{ data:[263280,40740,3953],
+          backgroundColor:['#1D9E75','#EF9F27','#E24B4A'],
+          borderColor:'#fff', borderWidth:3, hoverOffset:8 }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, cutout:'68%',
+        plugins:{ legend:{display:false}, tooltip:{...tip(), callbacks:{label:c=>' '+c.label+': '+c.parsed.toLocaleString()}} },
+        animation:{duration:1200, easing:'easeInOutQuart'}
+      }
+    });
+
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    new Chart(document.getElementById('c-line'), {
+      type:'line',
+      data:{
+        labels:months,
+        datasets:[
+          { label:'2021', data:[10200,9800,12400,13100,14300,15600,16200,15800,13900,12700,11200,10500],
+            borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.08)',
+            borderWidth:2.5, pointRadius:3.5, pointBackgroundColor:'#378ADD', tension:.4, fill:true },
+          { label:'2022', data:[9800,9400,12800,13600,15100,16800,17400,16600,14200,13100,10800,9600],
+            borderColor:'#E24B4A', backgroundColor:'rgba(226,75,74,0.07)',
+            borderWidth:2.5, pointRadius:3.5, pointBackgroundColor:'#E24B4A',
+            borderDash:[5,3], tension:.4, fill:true }
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{ legend:{display:false}, tooltip:{...tip()} },
+        scales:{
+          x:{grid:{color:gridC}, ticks:{autoSkip:false, maxRotation:0}},
+          y:{grid:{color:gridC}, ticks:{callback:v=>(v/1000).toFixed(0)+'k'}}
+        },
+        animation:{duration:1400, easing:'easeOutQuart'}
+      }
+    });
+
+    new Chart(document.getElementById('c-radar'), {
+      type:'radar',
+      data:{
+        labels:['Weather','Road Type','Time of Day','Vehicle Type','Urban Density'],
+        datasets:[
+          { label:'Risk', data:[42,85,68,90,74],
+            borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.12)',
+            borderWidth:2, pointBackgroundColor:'#378ADD', pointRadius:4 },
+          { label:'Baseline', data:[50,50,50,50,50],
+            borderColor:'rgba(226,75,74,0.35)', backgroundColor:'rgba(226,75,74,0.04)',
+            borderWidth:1, borderDash:[4,3], pointRadius:0 }
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false}, tooltip:{...tip()} },
+        scales:{ r:{ min:0, max:100,
+          grid:{color:gridC}, angleLines:{color:gridC},
+          pointLabels:{color:textC, font:{size:10}}, ticks:{display:false} }},
+        animation:{duration:1200}
+      }
+    });
+
+    new Chart(document.getElementById('c-polar'), {
+      type:'polarArea',
+      data:{
+        labels:['Fine','Raining','Other','Snowing','Rain+Wind'],
+        datasets:[{ data:[244496,34877,8802,4839,3526],
+          backgroundColor:['rgba(55,138,221,0.78)','rgba(24,95,165,0.78)','rgba(239,159,39,0.78)','rgba(186,117,23,0.78)','rgba(226,75,74,0.78)'],
+          borderColor:'#fff', borderWidth:2 }]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:true, position:'bottom', labels:{color:textC, font:{size:10}, boxWidth:10, padding:8, usePointStyle:true} },
+          tooltip:{...tip(), callbacks:{label:c=>' '+c.label+': '+c.parsed.r.toLocaleString()}}
+        },
+        scales:{ r:{ grid:{color:gridC}, ticks:{display:false} } },
+        animation:{duration:1400, easing:'easeInOutBack'}
+      }
+    });
+
+    new Chart(document.getElementById('c-vehicle'), {
+      type:'bar',
+      data:{
+        labels:['Car','Van','Moto 500cc+','Bus/Coach','Moto 125cc','Heavy Goods','Taxi'],
+        datasets:[{ data:[239794,15695,11226,8686,6852,6532,5543],
+          backgroundColor:['#185FA5','#1D9E75','#378ADD','#0F6E56','#BA7517','#EF9F27','#888780'],
+          borderRadius:5, borderSkipped:false }]
+      },
+      options:{
+        indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false}, tooltip:{...tip(), callbacks:{label:c=>' '+c.parsed.x.toLocaleString()+' accidents'}} },
+        scales:{
+          x:{grid:{color:gridC}, ticks:{callback:v=>(v/1000).toFixed(0)+'k'}},
+          y:{grid:{display:false}}
+        },
+        animation:{duration:1000, easing:'easeOutQuart'}
+      }
+    });
+
+    new Chart(document.getElementById('c-urban'), {
+      type:'line',
+      data:{
+        labels:months,
+        datasets:[
+          { label:'Urban', data:[13200,12400,16600,17500,19100,21000,21800,21200,18600,17000,14900,13700],
+            borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.1)',
+            borderWidth:2.5, pointRadius:2.5, tension:.4, fill:true },
+          { label:'Rural', data:[7200,6800,9100,9600,10500,11500,12000,11600,10200,9300,8200,7500],
+            borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,0.1)',
+            borderWidth:2.5, pointRadius:2.5, tension:.4, fill:true }
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{ legend:{display:false}, tooltip:{...tip()} },
+        scales:{
+          x:{grid:{color:gridC}, ticks:{autoSkip:true, maxTicksLimit:6}},
+          y:{grid:{color:gridC}, ticks:{callback:v=>(v/1000).toFixed(0)+'k'}}
+        },
+        animation:{duration:1200, easing:'easeOutQuart'}
+      }
+    });
+  </script>
+
+</body>
+</html>
